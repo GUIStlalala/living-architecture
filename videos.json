@@ -1,0 +1,403 @@
+[
+  {
+    "id": "city",
+    "page": 3,
+    "title": "城市界面",
+    "src": "assets/city.mp4",
+    "rect": {
+      "x": 0.5168347408806376,
+      "y": 0.047619927563012796,
+      "width": 0.4663299243369086,
+      "height": 0.9047618247669988
+    },
+    "fit": "cover",
+    "muted": true,
+    "loop": true,
+    "autoplay": true,
+    "visibilityThreshold": 0.15,
+    "pdfRect": {
+      "x": 870.236,
+      "y": 28.347,
+      "width": 785.197,
+      "height": 538.583
+    },
+    "pageSizePt": [
+      1683.78,
+      595.276
+    ],
+    "objectPosition": "100% 50%",
+    "verifiedPrintedPages": [
+      1,
+      2
+    ],
+    "boundsSource": "PDF image XObject clipping-path union"
+  },
+  {
+    "id": "aerial",
+    "page": 4,
+    "title": "整体鸟瞰",
+    "src": "assets/aerial.mp4",
+    "rect": {
+      "x": 0.016834740880637612,
+      "y": 0.047619927563012796,
+      "width": 0.4663299243369086,
+      "height": 0.9047618247669988
+    },
+    "fit": "cover",
+    "muted": true,
+    "loop": true,
+    "autoplay": true,
+    "visibilityThreshold": 0.15,
+    "pdfRect": {
+      "x": 28.346,
+      "y": 28.347,
+      "width": 785.197,
+      "height": 538.583
+    },
+    "pageSizePt": [
+      1683.78,
+      595.276
+    ],
+    "objectPosition": "50% 50%",
+    "verifiedPrintedPages": [
+      3,
+      4
+    ],
+    "boundsSource": "PDF image XObject clipping-path union"
+  },
+  {
+    "id": "campus",
+    "page": 6,
+    "title": "校园连廊",
+    "src": "assets/campus.mp4",
+    "pdfRect": {
+      "x": 28.346,
+      "y": 36.852,
+      "width": 488.977,
+      "height": 298.391
+    },
+    "pageSizePt": [
+      1683.78,
+      595.276
+    ],
+    "objectPosition": "50% 50%",
+    "fit": "cover",
+    "muted": true,
+    "loop": true,
+    "autoplay": true,
+    "visibilityThreshold": 0.15,
+    "boundsSource": "PDF image XObjects Im21–Im51",
+    "pdfCaptions": [
+      [
+        28.346,
+        36.852,
+        72,
+        26
+      ],
+      [
+        30,
+        316,
+        52,
+        19
+      ]
+    ]
+  },
+  {
+    "id": "atrium-one",
+    "page": 6,
+    "title": "中庭",
+    "src": "assets/atrium-one.mp4",
+    "pdfRect": {
+      "x": 536.233,
+      "y": 36.851,
+      "width": 277.31,
+      "height": 151.321
+    },
+    "pageSizePt": [
+      1683.78,
+      595.276
+    ],
+    "objectPosition": "50% 50%",
+    "fit": "cover",
+    "muted": true,
+    "loop": true,
+    "autoplay": true,
+    "visibilityThreshold": 0.15,
+    "boundsSource": "PDF image XObjects Im52–Im61",
+    "pdfCaptions": [
+      [
+        537,
+        167,
+        51,
+        21
+      ]
+    ]
+  },
+  {
+    "id": "atrium-two",
+    "page": 6,
+    "title": "中庭2",
+    "src": "assets/atrium-two.mp4",
+    "pdfRect": {
+      "x": 536.233,
+      "y": 197.775,
+      "width": 277.31,
+      "height": 137.468
+    },
+    "pageSizePt": [
+      1683.78,
+      595.276
+    ],
+    "objectPosition": "50% 50%",
+    "fit": "cover",
+    "muted": true,
+    "loop": true,
+    "autoplay": true,
+    "visibilityThreshold": 0.15,
+    "boundsSource": "PDF image XObjects Im62–Im77",
+    "pdfCaptions": [
+      [
+        537,
+        197.775,
+        51,
+        17
+      ]
+    ]
+  },
+  {
+    "id": "tower",
+    "page": 7,
+    "title": "高层人眼",
+    "src": "assets/tower.mp4",
+    "pdfRect": {
+      "x": 870.236,
+      "y": 28.74,
+      "width": 813.544,
+      "height": 538.19
+    },
+    "pageSizePt": [
+      1683.78,
+      595.276
+    ],
+    "objectPosition": "50% 50%",
+    "fit": "cover",
+    "muted": true,
+    "loop": true,
+    "autoplay": true,
+    "visibilityThreshold": 0.15,
+    "boundsSource": "PDF image XObjects Im0–Im22"
+  },
+  {
+    "id": "theatre-eye",
+    "page": 10,
+    "title": "剧院人眼",
+    "src": "assets/theatre-eye.mp4",
+    "pdfRect": {
+      "x": 527.422,
+      "y": 84.359,
+      "width": 1156.357,
+      "height": 426.558
+    },
+    "pageSizePt": [
+      1683.78,
+      595.276
+    ],
+    "objectPosition": "50% 50%",
+    "fit": "cover",
+    "muted": true,
+    "loop": true,
+    "autoplay": true,
+    "visibilityThreshold": 0.15,
+    "boundsSource": "PDF image XObjects Im0–Im24"
+  },
+  {
+    "id": "theatre-aerial",
+    "page": 11,
+    "title": "剧院鸟瞰",
+    "src": "assets/theatre-aerial.mp4",
+    "pdfRect": {
+      "x": 28.489,
+      "y": 28.487,
+      "width": 784.912,
+      "height": 537.301
+    },
+    "pageSizePt": [
+      1683.78,
+      595.276
+    ],
+    "objectPosition": "50% 50%",
+    "fit": "cover",
+    "muted": true,
+    "loop": true,
+    "autoplay": true,
+    "visibilityThreshold": 0.15,
+    "boundsSource": "PDF image XObjects Im0–Im20"
+  },
+  {
+    "id": "theatre-atrium",
+    "page": 13,
+    "title": "剧院中庭",
+    "src": "assets/theatre-atrium.mp4",
+    "pdfRect": {
+      "x": 294.803,
+      "y": 29.347,
+      "width": 498.898,
+      "height": 274.669
+    },
+    "pageSizePt": [
+      1683.78,
+      595.276
+    ],
+    "objectPosition": "50% 50%",
+    "fit": "cover",
+    "muted": true,
+    "loop": true,
+    "autoplay": true,
+    "visibilityThreshold": 0.15,
+    "boundsSource": "PDF image XObjects Im39–Im57"
+  },
+  {
+    "id": "theatre-ramp",
+    "page": 13,
+    "title": "剧院坡道",
+    "src": "assets/theatre-ramp.mp4",
+    "pdfRect": {
+      "x": 1188.716,
+      "y": 28.347,
+      "width": 453.961,
+      "height": 275.669
+    },
+    "pageSizePt": [
+      1683.78,
+      595.276
+    ],
+    "objectPosition": "50% 50%",
+    "fit": "cover",
+    "muted": true,
+    "loop": true,
+    "autoplay": true,
+    "visibilityThreshold": 0.15,
+    "boundsSource": "PDF image XObjects Im75–Im100"
+  },
+  {
+    "id": "urban-aerial",
+    "page": 14,
+    "title": "大鸟瞰",
+    "src": "assets/urban-aerial.mp4",
+    "pdfRect": {
+      "x": 544.431,
+      "y": 28.347,
+      "width": 1139.348,
+      "height": 538.583
+    },
+    "pageSizePt": [
+      1683.78,
+      595.276
+    ],
+    "objectPosition": "50% 50%",
+    "fit": "cover",
+    "muted": true,
+    "loop": true,
+    "autoplay": true,
+    "visibilityThreshold": 0.15,
+    "boundsSource": "PDF image XObjects Im0–Im56"
+  },
+  {
+    "id": "competition-render",
+    "page": 19,
+    "title": "竞赛效果图",
+    "src": "assets/competition-render.mp4",
+    "fit": "cover",
+    "muted": true,
+    "loop": true,
+    "autoplay": true,
+    "visibilityThreshold": 0.15,
+    "pdfRect": {
+      "x": 380.977,
+      "y": 56.506,
+      "width": 427.48,
+      "height": 201.442
+    },
+    "pageSizePt": [
+      1683.78,
+      595.276
+    ],
+    "objectPosition": "50% 48%",
+    "boundsSource": "PDF image XObjects Im0–Im0",
+    "sourceInset": [
+      0,
+      1.7,
+      0,
+      3.1
+    ]
+  },
+  {
+    "id": "model-one",
+    "page": 18,
+    "title": "模型",
+    "src": "assets/model-one.mp4",
+    "fit": "cover",
+    "muted": true,
+    "loop": true,
+    "autoplay": true,
+    "visibilityThreshold": 0.15,
+    "pdfRect": {
+      "x": 870.236,
+      "y": 337.948,
+      "width": 472.269,
+      "height": 212.504
+    },
+    "pageSizePt": [
+      1683.78,
+      595.276
+    ],
+    "objectPosition": "50% 45%",
+    "boundsSource": "PDF image XObjects Im6–Im12"
+  },
+  {
+    "id": "model-two",
+    "page": 18,
+    "title": "模型2",
+    "src": "assets/model-two.mp4",
+    "fit": "cover",
+    "muted": true,
+    "loop": true,
+    "autoplay": true,
+    "visibilityThreshold": 0.15,
+    "pdfRect": {
+      "x": 870.236,
+      "y": 58.111,
+      "width": 472.269,
+      "height": 273.649
+    },
+    "pageSizePt": [
+      1683.78,
+      595.276
+    ],
+    "objectPosition": "50% 50%",
+    "boundsSource": "PDF image XObjects Im0–Im5"
+  },
+  {
+    "id": "model-three",
+    "page": 18,
+    "title": "模型3",
+    "src": "assets/model-three.mp4",
+    "fit": "cover",
+    "muted": true,
+    "loop": true,
+    "autoplay": true,
+    "visibilityThreshold": 0.15,
+    "pdfRect": {
+      "x": 1349.291,
+      "y": 337.948,
+      "width": 306.142,
+      "height": 212.504
+    },
+    "pageSizePt": [
+      1683.78,
+      595.276
+    ],
+    "objectPosition": "50% 50%",
+    "boundsSource": "PDF image XObjects Im13–Im21"
+  }
+]

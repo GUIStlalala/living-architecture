@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101210">
+  <title>Living Architecture｜让建筑不再静止</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="home.css">
+  <script type="module" src="home.js"></script>
+  <link rel="stylesheet" href="site-header.css">
+</head>
+<body>
+  <div class="site-header">
+    <a class="wordmark" href="./" aria-label="Living Architecture 首页">LIVING<br>ARCHITECTURE</a>
+    <nav class="site-nav" aria-label="网站导航">
+      <a href="./" aria-current="page">Explore<span>沉浸式展示</span></a>
+      <a href="arc.html" data-transition>Arc Gallery<span>弧形画廊</span></a>
+      <a href="portfolio.html" data-transition>Portfolio<span>完整作品集</span></a>
+    </nav>
+  </div>
+  <main id="explore" class="exhibition">
+    <div id="screen" class="screen" aria-hidden="true"></div>
+    <div class="hero-copy">
+      <p class="discipline">Architecture × AIGC × Interaction</p>
+      <h1><span>Living</span><span>Architecture</span></h1>
+      <p class="subtitle">让建筑不再静止</p>
+    </div>
+    <section class="project-info" aria-label="当前建筑项目">
+      <div class="project-text" aria-live="polite" aria-atomic="true">
+        <p class="counter"><span id="number">03</span><span class="counter-rule"></span><span id="total">04</span></p>
+        <h2 id="project-title">凝聚之眼·漫游之境</h2>
+        <p id="description"></p>
+      </div>
+      <div class="motion-control">
+        <button id="motion" type="button" aria-label="暂停背景视频" hidden><span id="motion-symbol" aria-hidden="true">Ⅱ</span><span id="motion-label">暂停</span></button>
+        <span id="media-status" role="status"></span>
+      </div>
+    </section>
+  </main>
+  <nav class="project-nav" id="projects" aria-label="切换建筑项目"></nav>
+  <dialog id="intro" aria-label="建筑苏醒开场">
+    <video muted playsinline></video>
+    <button type="button">跳过开场 ↗</button>
+  </dialog>
+  <noscript><a href="portfolio.html">进入完整作品集</a></noscript>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#161815">
+  <title>Arc Portfolio｜Living Architecture</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="arc.css">
+  <script type="module" src="arc.js"></script>
+  <link rel="stylesheet" href="site-header.css">
+</head>
+<body>
+  <div class="site-header">
+    <a class="wordmark" href="./" aria-label="Living Architecture 首页">LIVING<br>ARCHITECTURE</a>
+    <nav class="site-nav" aria-label="网站导航">
+      <a href="./">Explore<span>沉浸式展示</span></a>
+      <a href="arc.html" aria-current="page">Arc Gallery<span>弧形画廊</span></a>
+      <a href="portfolio.html">Portfolio<span>完整作品集</span></a>
+    </nav>
+  </div>
+  <main>
+    <header class="section-head">
+      <div>
+        <h1>Arc Portfolio</h1>
+        <p class="eyebrow">弧形作品集 · 2020–2024</p>
+      </div>
+      <div class="section-actions">
+        <span id="mode-label">轮播浏览</span>
+        <button id="read" type="button" disabled>展开阅读 ↗</button>
+        <button id="close-reader" type="button" hidden>返回轮播 <span aria-hidden="true">×</span></button>
+      </div>
+    </header>
+    <div class="viewport" id="viewport" aria-label="建筑作品页面">
+      <div class="stage" id="stage"></div>
+    </div>
+    <section class="console" aria-label="浏览控制">
+      <div class="current-copy" aria-live="polite" aria-atomic="true">
+        <p id="position"></p>
+        <h2 id="current-title"></h2>
+        <p id="subject"></p>
+      </div>
+      <nav class="pager" id="pager" aria-label="作品集页码"></nav>
+      <div class="controls">
+        <div class="zoom" id="zoom" hidden aria-label="阅读缩放">
+          <button id="zoom-out" type="button" aria-label="缩小">−</button>
+          <output id="zoom-value">100%</output>
+          <button id="zoom-in" type="button" aria-label="放大">＋</button>
+        </div>
+        <button id="motion" type="button" disabled>暂停动态</button>
+        <button id="prev" type="button" aria-label="上一页" disabled>←</button>
+        <button id="next" type="button" aria-label="下一页" disabled>→</button>
+      </div>
+    </section>
+    <p class="hint" id="hint">滚轮、拖动或按 ← → 切换，点击居中页进入高清阅读。</p>
+    <p class="status" id="status" role="status">正在载入 PDF…</p>
+  </main>
+  <noscript><a href="portfolio.html">打开完整作品集</a></noscript>
+</body>
+</html>

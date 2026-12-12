@@ -1,0 +1,34 @@
+{
+  "defaultProject": "theatre",
+  "intro": null,
+  "projects": [
+    {
+      "id": "island",
+      "title": "城市浮岛",
+      "description": "公共步道穿过建筑与广场，将学习空间与城市街道连在一起。",
+      "video": "assets/city.mp4",
+      "poster": "assets/home/island.webp"
+    },
+    {
+      "id": "valley",
+      "title": "边上绿谷",
+      "description": "从街道仰望，高层体量与层叠平台构成一条立体的城市边界。",
+      "video": "assets/tower.mp4",
+      "poster": "assets/home/valley.webp"
+    },
+    {
+      "id": "theatre",
+      "title": "凝聚之眼·漫游之境",
+      "description": "水面倒影延伸了剧院前的公共空间，也将行走的人带入建筑画面。",
+      "video": "assets/theatre-eye.mp4",
+      "poster": "assets/home/theatre.webp"
+    },
+    {
+      "id": "fabric",
+      "title": "时空重链·文脉织补",
+      "description": "从空中读出街巷与水岸的联系，沿既有城市肌理重组公共空间。",
+      "video": "assets/urban-aerial.mp4",
+      "poster": "assets/home/fabric.webp"
+    }
+  ]
+}
