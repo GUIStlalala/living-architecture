@@ -147,3 +147,6 @@ body.leaving { opacity: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; }
 }
+
+.play-overlay { position:absolute; z-index:4; left:50%; top:50%; transform:translate(-50%,-50%); min-height:44px; padding:8px 16px; border:1px solid #fff9; border-radius:6px; background:#101210e8; color:#fff; font-size:14px; white-space:nowrap; }
+.play-overlay[hidden] { display:none; }

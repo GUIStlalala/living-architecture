@@ -9,3 +9,6 @@
 .sheet.preview-visible .placeholder { display:none; }
 html { overflow-anchor:none; }
 @media (hover:none) { .motion.blocked .video-tools,.motion:focus-within .video-tools { opacity:1; } }
+
+.motion .play-overlay { position:absolute; z-index:3; left:50%; top:50%; transform:translate(-50%,-50%); min-height:44px; padding:6px 12px; border:1px solid #fff9; border-radius:6px; background:#17291ff5; color:white; font-size:13px; white-space:nowrap; }
+.motion .play-overlay[hidden] { display:none; }

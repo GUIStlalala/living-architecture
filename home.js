@@ -1,4 +1,4 @@
-import {configureInlineVideo,onVideoFrame} from './inline-video.js';
+import {configureInlineVideo,onVideoFrame,requestVideoPlayback} from './inline-video.js';
 const $ = selector => document.querySelector(selector);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const screen = $('#screen');
@@ -10,55 +10,58 @@ let introActive = false;
 let userMotionChoice = false;
 let blocked = false;
 
-function syncMotion() {
-  const playing = active && !videosPaused && !blocked && !document.hidden && !introActive;
-  const canPlay = videosPaused || blocked || !active?.video || active.video.paused;
-  motion.setAttribute('aria-label',canPlay ? '播放背景视频' : '暂停背景视频');
-  $('#motion-label').textContent = canPlay ? '播放' : '暂停';
-  $('#motion-symbol').textContent = canPlay ? '▷' : 'Ⅱ';
-  if (!active) return;
+function paintMotion() {
+  const playing = !videosPaused && !blocked && !!active?.ready && !active.video.paused;
+  motion.setAttribute('aria-label',playing ? '暂停背景视频' : '播放背景视频');
+  $('#motion-label').textContent = playing ? '暂停' : active?.loading ? '加载中…' : '播放';
+  $('#motion-symbol').textContent = playing ? 'Ⅱ' : '▷';
+  $('#play-overlay').hidden = !blocked;
+}
+
+function syncMotion(manual = false) {
   const shot = active;
-  if (!playing) {
+  paintMotion();
+  if (!shot) return;
+  if (videosPaused || blocked || document.hidden || introActive) {
     if (shot.video) {shot.video.autoplay=false;shot.video.pause();}
+    shot.attempt=undefined;
+    shot.loading=false;
+    paintMotion();
     return;
   }
   if (!shot.video) {
     const video = document.createElement('video');
     shot.video = video;
     configureInlineVideo(video);
-    video.addEventListener('playing', () => {
-      if (shot === active) {
-        $('#media-status').textContent = '';
-        // Keep the poster in place until a decoded frame is ready to display.
-        const reveal = () => { if (shot === active) video.classList.add('visible'); };
-        onVideoFrame(video,reveal);
-        syncMotion();
-      }
-    });
+    video.addEventListener('playing', () => onVideoFrame(video,()=>{
+      if(shot!==active||videosPaused||blocked)return;
+      shot.ready=true;
+      shot.loading=false;
+      video.classList.add('visible');
+      $('#media-status').textContent='';
+      paintMotion();
+    }));
+    video.addEventListener('pause',()=>{if(shot===active)paintMotion();});
     video.addEventListener('error', () => {
       video.classList.remove('visible');
-      if (shot === active) {
+      shot.ready=false;
+      if(shot===active){
         blocked=true;
-        $('#media-status').textContent = '视频暂不可用，可点按播放重试';
+        $('#media-status').textContent='视频暂不可用，可点按重试';
         syncMotion();
       }
     });
     shot.node.append(video);
-    video.src = shot.project.video;
   }
-  if (!shot.video.paused) {
-    motion.setAttribute('aria-label','暂停背景视频');
-    $('#motion-label').textContent='暂停';
-    $('#motion-symbol').textContent='Ⅱ';
-    return;
-  }
-  shot.video.autoplay=true;
-  shot.video.play().catch(error => {
-    if (shot === active && !videosPaused && !document.hidden && error.name !== 'AbortError') {
-      $('#media-status').textContent = '点按播放背景视频';
-      blocked = true;
-      syncMotion();
-    }
+  if (!manual&&(shot.loading||!shot.video.paused)) return;
+  const attempt=shot.attempt=Symbol();
+  shot.loading=true;
+  paintMotion();
+  requestVideoPlayback(shot.video,shot.project.video,manual)?.catch(error=>{
+    if(shot!==active||attempt!==shot.attempt||error.name==='AbortError')return;
+    blocked=true;
+    $('#media-status').textContent='点按播放背景视频';
+    syncMotion();
   });
 }
 
@@ -135,15 +138,15 @@ function startIntro(options) {
   video.play().catch(finish);
 }
 
-motion.addEventListener('click', () => {
-  userMotionChoice = true;
-  const retry = blocked;
+function toggleMotion(){
+  userMotionChoice=true;
+  videosPaused=!blocked&&!videosPaused&&!!active?.ready&&!active.video.paused;
   blocked=false;
-  videosPaused = !retry && !videosPaused && !!active?.video && !active.video.paused;
-  if(retry && active?.video?.error) active.video.load();
-  syncMotion();
-});
-document.addEventListener('visibilitychange', syncMotion);
+  syncMotion(true);
+}
+motion.addEventListener('click',toggleMotion);
+$('#play-overlay').addEventListener('click',toggleMotion);
+document.addEventListener('visibilitychange',()=>syncMotion());
 reducedMotion.addEventListener('change', () => {
   if (!userMotionChoice || reducedMotion.matches) videosPaused = reducedMotion.matches;
   if (reducedMotion.matches && intro.open) intro.close();

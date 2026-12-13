@@ -1,5 +1,5 @@
 import {pdfSource,showPreview} from './pdf-loading.js';
-import {configureInlineVideo,onVideoFrame} from './inline-video.js';
+import {configureInlineVideo,onVideoFrame,requestVideoPlayback} from './inline-video.js';
 const $ = id => document.getElementById(id);
 const stage = $('stage'), viewport = $('viewport');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -50,13 +50,18 @@ function makeOverlay(config, sheet) {
     const reveal = () => {
       media.ready = true;
       paintMotion(media);
+      paintControls();
     };
     onVideoFrame(video,reveal);
   });
   video.addEventListener('error', () => {
     media.failed = true;
     paintMotion(media);
-    if (sheet === sheets[selected]) $('status').textContent = '部分动态影像暂不可用，保留 PDF 原图。';
+    if (sheet === sheets[selected]) {
+      blocked=true;
+      $('status').textContent = '动态影像暂不可用，可点按重试。';
+      syncMotion();
+    }
   });
   sheet.el.append(el);
   return media;
@@ -68,7 +73,16 @@ function paintMotion(media) {
   media.el.classList.toggle('live',awake);
 }
 
-function syncMotion() {
+function paintControls(){
+  const media=sheets[selected]?.media||[];
+  const playing=!blocked&&!paused&&media.some(item=>item.ready&&item.playing&&!item.video.paused);
+  const loading=!playing&&!blocked&&!paused&&media.some(item=>item.playing);
+  $('motion').textContent=playing?'暂停动态':loading?'加载中…':'播放动态';
+  $('motion').setAttribute('aria-pressed',String(!playing));
+  $('play-overlay').hidden=!blocked;
+}
+
+function syncMotion(manual=false) {
   for (const [index,sheet] of sheets.entries()) {
     const hasPage = sheet.rendered || sheet.el.classList.contains('preview-visible');
     const shouldPlay = settled && hasPage && index===selected && !paused && !blocked && !document.hidden;
@@ -76,29 +90,32 @@ function syncMotion() {
       const {video,config} = media;
       if (Math.abs(index-selected)>1 && video.hasAttribute('src')) {
         media.playing=media.ready=false;
+        video.autoplay=false;
         video.pause();
         video.removeAttribute('src');
         video.load();
         paintMotion(media);
         continue;
       }
+      if(manual&&index===selected)media.failed=false;
       const play = shouldPlay && !media.failed && (!media.captions.length || sheet.rendered || media.captions[0].patch.width>1);
-      if (media.playing === play) continue;
+      if (media.playing === play && !(manual&&play&&video.paused)) continue;
       media.playing = play;
       paintMotion(media);
-      if (!play) {video.pause();continue;}
-      if (!video.hasAttribute('src')) video.src = config.src;
-      video.play().catch(error => {
-        if (error.name === 'AbortError' || !media.playing) return;
+      const attempt=media.attempt=Symbol();
+      if (!play) {video.autoplay=false;video.pause();continue;}
+      requestVideoPlayback(video,config.src,manual)?.catch(error => {
+        if (error.name === 'AbortError' || !media.playing || attempt!==media.attempt) return;
         media.playing = false;
+        video.autoplay=false;
+        video.pause();
         blocked = true;
         $('status').textContent = '当前显示 PDF 原图，可点击「播放动态」。';
         syncMotion();
       });
     }
   }
-  $('motion').textContent = (paused||blocked) ? '播放动态' : '暂停动态';
-  $('motion').setAttribute('aria-pressed',String(paused||blocked));
+  paintControls();
 }
 
 function mount(item,dim,videos) {
@@ -428,9 +445,16 @@ $('read').addEventListener('click',()=>setReading(true));
 $('close-reader').addEventListener('click',()=>setReading(false));
 $('zoom-out').addEventListener('click',()=>changeZoom(-.25));
 $('zoom-in').addEventListener('click',()=>changeZoom(.25));
-$('motion').addEventListener('click',()=>{paused=blocked?false:!paused;blocked=false;if(!pdfFailure)$('status').textContent='';syncMotion();});
+function toggleMotion(){
+  paused=!blocked&&!paused&&sheets[selected].media.some(item=>item.ready&&item.playing&&!item.video.paused);
+  blocked=false;
+  if(!pdfFailure)$('status').textContent='';
+  syncMotion(true);
+}
+$('motion').addEventListener('click',toggleMotion);
+$('play-overlay').addEventListener('click',toggleMotion);
 $('retry-pdf').addEventListener('click',()=>{pdfFailure=false;$('retry-pdf').hidden=true;queueRender();});
-document.addEventListener('visibilitychange',syncMotion);
+document.addEventListener('visibilitychange',()=>syncMotion());
 reduced.addEventListener('change',()=>{
   if (!reduced.matches) return;
   paused = true;

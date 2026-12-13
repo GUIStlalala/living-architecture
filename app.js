@@ -1,5 +1,5 @@
 import {pdfSource,showPreview} from './pdf-loading.js';
-import {configureInlineVideo,onVideoFrame} from './inline-video.js';
+import {configureInlineVideo,onVideoFrame,requestVideoPlayback} from './inline-video.js';
 const $=id=>document.getElementById(id),sheets=[],actors=[];
 const touch=matchMedia('(pointer: coarse)').matches;
 const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -34,31 +34,35 @@ function update(actor,manual=false){
   el.classList.toggle('original',original);
   actor.compare.textContent=original?'返回动态':'原图';
   actor.state.textContent=original?'静态原图':actor.failed?'视频暂不可用':actor.blocked?'点按播放':'';
-  el.classList.toggle('blocked',!!(actor.blocked||actor.failed));
+  el.classList.toggle('blocked',!original&&!!(actor.blocked||actor.failed));
+  actor.overlay.hidden=original||(!actor.blocked&&!actor.failed);
   const hasPage=actor.sheet.el.matches('.rendered,.preview-visible');
   const eligible=!touch||mobileSlots.has(actor)||manual||document.fullscreenElement===el;
   const should=hasPage&&eligible&&(actor.visible||manual||document.fullscreenElement===el)&&!document.hidden&&
     !actor.paused&&!original&&!actor.failed&&(!actor.blocked||manual);
-  actor.play.textContent=!should||video.paused?'播放':'暂停';
+  actor.play.textContent=should&&actor.loading?'加载中…':!should||video.paused||!el.classList.contains('has-frame')?'播放':'暂停';
   if(!should){
     actor.attempt++;
+    actor.loading=false;
     video.autoplay=false;
     video.pause();
     return;
   }
-  if(!video.hasAttribute('src'))video.src=actor.src;
-  if(!video.paused) return;
+  if((actor.loading||!video.paused)&&!manual) return;
   const attempt=++actor.attempt;
-  video.autoplay=true;
-  video.play().then(()=>{
+  actor.loading=true;
+  actor.play.textContent='加载中…';
+  requestVideoPlayback(video,actor.src,manual)?.then(()=>{
     if(attempt!==actor.attempt)return;
     actor.blocked=false;
     actor.state.textContent='';
-    actor.play.textContent='暂停';
+    actor.overlay.hidden=true;
     el.classList.remove('blocked');
   }).catch(error=>{
     if(error.name==='AbortError'||attempt!==actor.attempt)return;
     actor.blocked=true;
+    actor.loading=false;
+    actor.overlay.hidden=false;
     video.autoplay=false;
     actor.state.textContent='点按播放';
     actor.play.textContent='播放';
@@ -75,7 +79,8 @@ function updateVisibleMedia(preferred){
       }).sort((a,b)=>a.distance-b.distance);
     mobileSlots=new Set(ordered.slice(0,2).map(item=>item.actor));
   }
-  actors.forEach(actor=>update(actor,actor===preferred));
+  if(preferred)update(preferred,true);
+  actors.forEach(actor=>{if(actor!==preferred)update(actor);});
 }
 function mount(config,sheet){const r=config.pdfRect;config={...config,rect:{x:r.x/sheet.width,y:r.y/sheet.height,width:r.width/sheet.width,height:r.height/sheet.height}};
   const el=document.createElement('section');el.className='motion';el.id=config.id;el.setAttribute('aria-label',`${config.title}动态画面`);for(const [k,v]of Object.entries({left:config.rect.x,top:config.rect.y,width:config.rect.width,height:config.rect.height}))el.style[k]=`${v*100}%`;
@@ -85,7 +90,8 @@ function mount(config,sheet){const r=config.pdfRect;config={...config,rect:{x:r.
   const preview=document.createElement('img');preview.className='original-preview';preview.alt=`${config.title}原图`;el.append(preview);
   const state=document.createElement('span');state.className='video-state';el.append(state);
   const toolbar=document.createElement('div');toolbar.className='video-tools';const buttons=['暂停','原图','全屏 ↗'].map(text=>{const b=document.createElement('button');b.textContent=text;toolbar.append(b);return b;});el.append(toolbar);sheet.el.append(el);
-  const actor={...config,sheet,el,video,state,preview,play:buttons[0],compare:buttons[1],paused:!config.autoplay||reduced.matches,original:false,visible:false,attempt:0};actors.push(actor);
+  const overlay=document.createElement('button');overlay.type='button';overlay.className='play-overlay';overlay.textContent='▷ 播放视频';overlay.hidden=true;el.append(overlay);
+  const actor={...config,sheet,el,video,state,preview,overlay,play:buttons[0],compare:buttons[1],paused:!config.autoplay||reduced.matches,original:false,visible:false,attempt:0};actors.push(actor);
   actor.captions=(config.pdfCaptions||[]).map(([x,y,width,height])=>{
     const patch=document.createElement('canvas');
     patch.className='pdf-caption';
@@ -96,14 +102,16 @@ function mount(config,sheet){const r=config.pdfRect;config={...config,rect:{x:r.
     return {patch,coords:[x/sheet.width,y/sheet.height,width/sheet.width,height/sheet.height]};
   });
   (sheet.motionActors??=[]).push(actor);
-  buttons[0].onclick=()=>{
-    actor.paused=!actor.blocked&&!actor.failed&&!video.paused;
+  buttons[0].onclick=overlay.onclick=()=>{
+    actor.paused=!actor.blocked&&!actor.failed&&el.classList.contains('has-frame')&&!video.paused;
     actor.blocked=false;
-    if(actor.failed){actor.failed=false;video.load();}
+    actor.failed=false;
     updateVisibleMedia(actor);
   };buttons[1].onclick=()=>{if(globalOriginal){globalOriginal=false;actor.original=false;$('compare').textContent='查看原图';$('compare').setAttribute('aria-pressed','false');}else actor.original=!actor.original;actors.forEach(update);};
   buttons[2].onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else{sheet.forceRender=true;try{await render(sheet);}finally{sheet.forceRender=false;}const c=sheet.canvas,r=config.rect;const crop=document.createElement('canvas');crop.width=Math.round(c.width*r.width);crop.height=Math.round(c.height*r.height);crop.getContext('2d').drawImage(c,c.width*r.x,c.height*r.y,c.width*r.width,c.height*r.height,0,0,crop.width,crop.height);preview.src=crop.toDataURL();await el.requestFullscreen();}}catch{notice('当前浏览器未能进入全屏，请使用浏览器全屏查看。');}};
-  video.addEventListener('playing',()=>onVideoFrame(video,()=>el.classList.add('has-frame')));
+  video.addEventListener('playing',()=>onVideoFrame(video,()=>{
+    el.classList.add('has-frame');actor.loading=false;actor.play.textContent='暂停';
+  }));
   video.addEventListener('error',()=>{el.classList.remove('has-frame');actor.failed=true;update(actor);});
   const observer=new IntersectionObserver(entries=>{actor.visible=entries[0].intersectionRatio>=config.visibilityThreshold;if(!actor.visible)actor.blocked=false;if(touch)updateVisibleMedia();else update(actor);},{threshold:[0,config.visibilityThreshold]});observer.observe(el);update(actor);
 }
