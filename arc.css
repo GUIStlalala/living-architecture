@@ -129,3 +129,10 @@ body:not(.reading) .hint { margin-bottom: clamp(12px,2.5svh,26px); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: .001ms !important; }
 }
+.sheet > .page-preview { position:absolute; inset:0; width:100%; height:100%; display:none; }
+.sheet > .preview-ready { display:block; }
+.sheet.preview-visible::before { display:none; }
+.load-status { position:absolute; z-index:2; inset:8px 12px auto; pointer-events:none; font-size:12px; }
+.load-status p { display:inline-block; margin:0; padding:6px 8px; background:#171a17e8; }
+.load-status p:empty { display:none; }
+.retry { padding:6px 10px; border:1px solid var(--rule); background:#171a17f5; pointer-events:auto; }

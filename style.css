@@ -4,3 +4,8 @@
 .motion:fullscreen video{object-fit:contain!important}
 .motion:not(.has-frame) video{visibility:hidden}.motion:fullscreen:not(.has-frame) .original-preview{display:block}.sheet .pdf-caption{inset:auto;pointer-events:none;display:none}.motion.has-frame:not(.original):not(:fullscreen) .pdf-caption{display:block}
 .motion:not(:fullscreen) video{object-view-box:var(--source-view-box,none)}
+.sheet > .page-preview { position:absolute; inset:0; width:100%; height:100%; display:none; }
+.sheet > .preview-ready,.sheet.preview-visible .motion { display:block; visibility:visible; }
+.sheet.preview-visible .placeholder { display:none; }
+html { overflow-anchor:none; }
+@media (hover:none) { .motion.blocked .video-tools,.motion:focus-within .video-tools { opacity:1; } }

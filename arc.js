@@ -1,12 +1,17 @@
-import {getDocument,GlobalWorkerOptions} from './vendor/pdf.mjs';
-
-const asset = name => new URL('./vendor/' + name, import.meta.url).href;
-GlobalWorkerOptions.workerSrc = asset('pdf.worker.mjs');
+import {pdfSource,showPreview} from './pdf-loading.js';
+import {configureInlineVideo,onVideoFrame} from './inline-video.js';
 const $ = id => document.getElementById(id);
 const stage = $('stage'), viewport = $('viewport');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const sheets = [];
-let pdf, selected = 0, reading = false, zoom = 1, pageWidth = 1;
+let selected = 0, reading = false, zoom = 1, pageWidth = 1;
+const touch = matchMedia("(pointer: coarse)").matches;
+let blocked = false, pdfFailure = false, renderDelay;
+const source = pdfSource({icc:true,onStatus(text,failed){
+  pdfFailure=failed;
+  $("retry-pdf").hidden=!failed;
+  if(reading||failed) $("status").textContent=text;
+}});
 let paused = reduced.matches, settled = false;
 let settleTimer, renderTimer, layoutVersion = 0, rendering = false, renderPending = false;
 let drag = null, suppressClick = false;
@@ -27,8 +32,7 @@ function makeOverlay(config, sheet) {
   setRect(el,{left:rect.x/sheet.width,top:rect.y/sheet.height,width:rect.width/sheet.width,height:rect.height/sheet.height});
   const video = document.createElement('video');
   video.preload = 'none';
-  video.muted = video.defaultMuted = video.playsInline = true;
-  video.loop = config.loop;
+  configureInlineVideo(video,{loop:config.loop});
   video.style.objectFit = config.fit;
   video.style.objectPosition = config.objectPosition;
   if (config.sourceInset) video.style.objectViewBox = 'inset(' + config.sourceInset.map(n=>n+'%').join(' ') + ')';
@@ -47,8 +51,7 @@ function makeOverlay(config, sheet) {
       media.ready = true;
       paintMotion(media);
     };
-    if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(reveal);
-    else reveal();
+    onVideoFrame(video,reveal);
   });
   video.addEventListener('error', () => {
     media.failed = true;
@@ -67,11 +70,19 @@ function paintMotion(media) {
 
 function syncMotion() {
   for (const [index,sheet] of sheets.entries()) {
-    const shouldPlay = settled && sheet.rendered && index === selected && !paused && !document.hidden;
+    const hasPage = sheet.rendered || sheet.el.classList.contains('preview-visible');
+    const shouldPlay = settled && hasPage && index===selected && !paused && !blocked && !document.hidden;
     for (const media of sheet.media) {
       const {video,config} = media;
-      const play = shouldPlay && !media.failed &&
-        (media.playing || sheet.renderWidth >= targetWidth(sheet,0));
+      if (Math.abs(index-selected)>1 && video.hasAttribute('src')) {
+        media.playing=media.ready=false;
+        video.pause();
+        video.removeAttribute('src');
+        video.load();
+        paintMotion(media);
+        continue;
+      }
+      const play = shouldPlay && !media.failed && (!media.captions.length || sheet.rendered || media.captions[0].patch.width>1);
       if (media.playing === play) continue;
       media.playing = play;
       paintMotion(media);
@@ -80,14 +91,14 @@ function syncMotion() {
       video.play().catch(error => {
         if (error.name === 'AbortError' || !media.playing) return;
         media.playing = false;
-        paused = true;
+        blocked = true;
         $('status').textContent = '当前显示 PDF 原图，可点击「播放动态」。';
         syncMotion();
       });
     }
   }
-  $('motion').textContent = paused ? '播放动态' : '暂停动态';
-  $('motion').setAttribute('aria-pressed',String(paused));
+  $('motion').textContent = (paused||blocked) ? '播放动态' : '暂停动态';
+  $('motion').setAttribute('aria-pressed',String(paused||blocked));
 }
 
 function mount(item,dim,videos) {
@@ -131,15 +142,19 @@ function place() {
   const wide = width > 740;
   const fitted = Math.min(width-(wide?64:28),1820,(readerHeight-38)*ratio);
   const stageHeight = viewport.clientHeight;
-  const spreadWidth = Math.min(width*(wide?.54:.69), 1280);
+  const spreadWidth = Math.min(width*(wide ? .54 : touch ? .87 : .69), 1280);
   const cardWidth = sheet => Math.floor(Math.max(1,Math.min(spreadWidth,(stageHeight-46)*sheet.width/sheet.height)));
   pageWidth = reading ? Math.floor(fitted*zoom) : cardWidth(sheets[selected]);
-  reach = Math.min(width*(wide?.254:.296),spreadWidth*.73);
+  reach = Math.min(width*(wide ? .254 : touch ? .43 : .296),spreadWidth*.73);
   const readingHeight = Math.max(readerHeight, Math.ceil(pageWidth/ratio)+38);
   stage.style.setProperty('--stage-width',reading?Math.max(width,pageWidth+32)+'px':'100%');
   stage.style.setProperty('--stage-height',readingHeight+'px');
   for (const [i,sheet] of sheets.entries()) {
     const delta = i-selected;
+    if (Math.abs(delta)<=(wheel?2:1)) showPreview(sheet,'arc',sheet.page,()=>{
+      if(!sheet.rendered) drawCaptions(sheet,sheet.el.querySelector('.page-preview'));
+      syncMotion();
+    });
     sheet.cssWidth = reading && delta===0 ? pageWidth : cardWidth(sheet);
     sheet.el.style.setProperty('--page-width',sheet.cssWidth+'px');
     sheet.el.classList.toggle('center',delta===0);
@@ -149,7 +164,8 @@ function place() {
     $('pager').children[i].setAttribute('aria-current',String(delta===0));
     if (Math.abs(delta)>(wheel?2:1) && sheet.rendered) {
       sheet.canvas.width = sheet.canvas.height = 1;
-      for (const media of sheet.media) for (const {patch} of media.captions) patch.width=patch.height=1;
+      const preview=sheet.el.querySelector('.preview-ready');
+      if(preview) drawCaptions(sheet,preview);
       sheet.rendered = false;
       sheet.renderWidth = 0;
       delete sheet.el.dataset.pixels;
@@ -186,59 +202,64 @@ function pose(position) {
 function targetWidth(sheet, distance) {
   const width = distance ? Math.ceil(sheet.cssWidth*sideScale) : sheet.cssWidth;
   const height = width*sheet.height/sheet.width;
-  const scale = Math.min(Math.max(2,devicePixelRatio||1),16384/Math.max(width,height),Math.sqrt(24*1024*1024/(width*height)));
+  const limit=touch?8:24;
+  const scale = Math.min(Math.max(2,devicePixelRatio||1), (touch?4096:16384)/Math.max(width,height),Math.sqrt(limit*1024*1024/(width*height)));
   return Math.ceil(width*scale);
 }
 
 async function renderSheet(sheet,width,version) {
   if (sheet.renderWidth===width || (wheel && sheet.rendered)) return;
+  const pdf=await source.open();
   const page = await pdf.getPage(sheet.page);
-  if (version!==layoutVersion && (!wheel || Math.abs(sheet.page-sheets[selected].page)>2)) return;
+  if (version!==layoutVersion) return;
   const v = page.getViewport({scale:width/page.getViewport({scale:1}).width});
   const canvas = document.createElement('canvas');
   canvas.width = Math.ceil(v.width);
   canvas.height = Math.ceil(v.height);
   await page.render({canvasContext:canvas.getContext('2d'),viewport:v}).promise;
-  if (version!==layoutVersion && (!wheel || Math.abs(sheet.page-sheets[selected].page)>2)) return;
+  if (version!==layoutVersion) return;
   sheet.canvas.replaceWith(canvas);
   sheet.canvas = canvas;
   sheet.renderWidth = width;
   sheet.rendered = true;
   sheet.el.dataset.pixels = canvas.width;
-  for (const media of sheet.media) {
-    for (const {patch,rect:[x,y,w,h]} of media.captions) {
-      patch.width = Math.ceil(w*canvas.width);
-      patch.height = Math.ceil(h*canvas.height);
-      patch.getContext('2d').drawImage(canvas,x*canvas.width,y*canvas.height,w*canvas.width,h*canvas.height,0,0,patch.width,patch.height);
-    }
-  }
+  drawCaptions(sheet,canvas);
+  page.cleanup();
+  if(reading && sheet===sheets[selected]) $('status').textContent='';
   syncMotion();
+}
+function drawCaptions(sheet,image) {
+  const iw=image.naturalWidth||image.width, ih=image.naturalHeight||image.height;
+  for (const media of sheet.media) for(const {patch,rect:[x,y,w,h]} of media.captions) {
+    patch.width=Math.ceil(w*iw);
+    patch.height=Math.ceil(h*ih);
+    patch.getContext('2d').drawImage(image,x*iw,y*ih,w*iw,h*ih,0,0,patch.width,patch.height);
+  }
 }
 
 function queueRender() {
   ++layoutVersion;
-  renderPending = true;
-  if (!rendering) runRender();
+  clearTimeout(renderDelay);
+  if(wheel||!settled||pdfFailure) return;
+  renderDelay=setTimeout(()=>{
+    renderPending=true;
+    if(!rendering) void runRender();
+  },reading?0:650);
 }
 
 async function runRender() {
-  rendering = true;
+  rendering=true;
   try {
-    while (renderPending) {
-      renderPending = false;
-      const version = layoutVersion;
-      const direction = Math.sign(wheel?.target-selected)||1;
-      const neighbors = wheel ? [direction,-direction,2*direction,-2*direction] : [-1,1];
-      const indices = [selected,...(reading?[]:neighbors.map(offset=>selected+offset))].filter(i=>sheets[i]);
-      for (const i of indices) {
-        if (version!==layoutVersion) break;
-        await renderSheet(sheets[i],targetWidth(sheets[i],wheel || Math.abs(i-selected)),version);
-      }
+    while(renderPending) {
+      renderPending=false;
+      const sheet=sheets[selected], version=layoutVersion;
+      if(!wheel&&settled) await renderSheet(sheet,targetWidth(sheet,0),version);
     }
-  } catch (error) {
-    console.error(error);
-    $('status').textContent = '页面渲染失败，可打开完整作品集阅读。';
-  } finally {rendering = false;}
+  } catch(error) {
+    pdfFailure=true;
+    $('retry-pdf').hidden=false;
+    $('status').textContent='高清 PDF 暂未加载，仍可浏览页面预览。';
+  } finally {rendering=false;}
 }
 
 function choose(index, initial = false) {
@@ -248,7 +269,8 @@ function choose(index, initial = false) {
   selected = index;
   settled = initial || jump;
   clearTimeout(settleTimer);
-  $('status').textContent = '';
+  blocked=false;
+  if(!pdfFailure) $('status').textContent = '';
   if (jump) stage.classList.add('jumping');
   place();
   if (jump) {
@@ -258,7 +280,7 @@ function choose(index, initial = false) {
   syncMotion();
   queueRender();
   if (!settled) {
-    settleTimer = setTimeout(() => {settled=true;syncMotion();},reduced.matches?0:570);
+    settleTimer = setTimeout(() => {settled=true;syncMotion();queueRender();},reduced.matches?0:570);
   }
 }
 
@@ -347,12 +369,18 @@ function setReading(on) {
   $('close-reader').hidden = !on;
   $('zoom').hidden = !on;
   $('mode-label').textContent = on?'高清阅读':'轮播浏览';
-  $('hint').textContent = on?'← → 翻页 · Esc 返回轮播 · 放大后可滚动查看。':'滚轮、拖动或按 ← → 切换，点击居中页进入高清阅读。';
+  updateHint();
   viewport.scrollTo(0,0);
   place();
   queueRender();
   syncMotion();
   (on?$('close-reader'):sheets[selected].target).focus({preventScroll:true});
+}
+
+function updateHint(){
+  $('hint').textContent=touch
+    ? (reading?'点按箭头翻页，或返回画廊。':'左右滑动切换，轻点中央页面进入高清阅读。')
+    : (reading?'← → 翻页 · Esc 返回轮播 · 放大后可滚动查看。':'滚轮、拖动或按 ← → 切换，点击居中页进入高清阅读。');
 }
 
 function changeZoom(amount) {
@@ -381,6 +409,7 @@ function endDrag(event) {
   if (!drag || event.pointerId!==drag.id) return;
   const {dx,moved} = drag;
   drag = null;
+  if (stage.hasPointerCapture(event.pointerId)) stage.releasePointerCapture(event.pointerId);
   stage.classList.remove('dragging');
   stage.style.removeProperty('--drag');
   if (!moved) return;
@@ -399,7 +428,8 @@ $('read').addEventListener('click',()=>setReading(true));
 $('close-reader').addEventListener('click',()=>setReading(false));
 $('zoom-out').addEventListener('click',()=>changeZoom(-.25));
 $('zoom-in').addEventListener('click',()=>changeZoom(.25));
-$('motion').addEventListener('click',()=>{paused=!paused;$('status').textContent='';syncMotion();});
+$('motion').addEventListener('click',()=>{paused=blocked?false:!paused;blocked=false;if(!pdfFailure)$('status').textContent='';syncMotion();});
+$('retry-pdf').addEventListener('click',()=>{pdfFailure=false;$('retry-pdf').hidden=true;queueRender();});
 document.addEventListener('visibilitychange',syncMotion);
 reduced.addEventListener('change',()=>{
   if (!reduced.matches) return;
@@ -433,17 +463,13 @@ try {
     if (!response.ok) throw new Error(path+' unavailable');
     return response.json();
   }));
-  // This folder serves the source PDF's OutputIntent at PDF.js's fixed CMYK profile filename.
-  pdf = await getDocument({url:'assets/portfolio.pdf',cMapUrl:asset('cmaps/'),cMapPacked:true,
-    standardFontDataUrl:asset('standard_fonts/'),wasmUrl:asset('wasm/'),iccUrl:asset('arc-icc/'),disableStream:true,
-    disableAutoFetch:true,rangeChunkSize:262144}).promise;
-  const metadata = new Map(contents.map(item=>[item.page,item]));
-  for (let page=1;page<=pdf.numPages;page++) {
-    const dim = dimensions.find(item=>item.page===page);
-    if (!dim) throw new Error('缺少 PDF 页面尺寸：'+page);
+  const metadata=new Map(contents.map(item=>[item.page,item]));
+  for(const dim of dimensions) {
+    const {page}=dim;
     const label = metadata.get(page) ?? {page,title:'作品集',subject:'PDF 第 '+page+' 页'};
     mount(label,dim,videos);
   }
+  updateHint();
   choose(0,true);
   watchDpr();
   $('read').disabled = $('motion').disabled = false;

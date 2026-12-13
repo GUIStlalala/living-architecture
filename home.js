@@ -1,3 +1,4 @@
+import {configureInlineVideo,onVideoFrame} from './inline-video.js';
 const $ = selector => document.querySelector(selector);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const screen = $('#screen');
@@ -7,48 +8,61 @@ let config, active, pendingIndex, videosPaused = reducedMotion.matches;
 let selection = 0;
 let introActive = false;
 let userMotionChoice = false;
+let blocked = false;
 
 function syncMotion() {
-  const playing = active && !videosPaused && !document.hidden && !introActive;
-  motion.setAttribute('aria-label', videosPaused ? '播放背景视频' : '暂停背景视频');
-  $('#motion-label').textContent = videosPaused ? '播放' : '暂停';
-  $('#motion-symbol').textContent = videosPaused ? '▷' : 'Ⅱ';
+  const playing = active && !videosPaused && !blocked && !document.hidden && !introActive;
+  const canPlay = videosPaused || blocked || !active?.video || active.video.paused;
+  motion.setAttribute('aria-label',canPlay ? '播放背景视频' : '暂停背景视频');
+  $('#motion-label').textContent = canPlay ? '播放' : '暂停';
+  $('#motion-symbol').textContent = canPlay ? '▷' : 'Ⅱ';
   if (!active) return;
   const shot = active;
   if (!playing) {
-    shot.video?.pause();
+    if (shot.video) {shot.video.autoplay=false;shot.video.pause();}
     return;
   }
   if (!shot.video) {
     const video = document.createElement('video');
     shot.video = video;
-    video.muted = video.defaultMuted = video.loop = video.playsInline = true;
+    configureInlineVideo(video);
     video.addEventListener('playing', () => {
       if (shot === active) {
         $('#media-status').textContent = '';
         // Keep the poster in place until a decoded frame is ready to display.
         const reveal = () => { if (shot === active) video.classList.add('visible'); };
-        if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(reveal);
-        else reveal();
+        onVideoFrame(video,reveal);
+        syncMotion();
       }
     });
     video.addEventListener('error', () => {
       video.classList.remove('visible');
-      if (shot === active) $('#media-status').textContent = '当前显示静态图';
+      if (shot === active) {
+        blocked=true;
+        $('#media-status').textContent = '视频暂不可用，可点按播放重试';
+        syncMotion();
+      }
     });
     shot.node.append(video);
     video.src = shot.project.video;
   }
+  if (!shot.video.paused) {
+    motion.setAttribute('aria-label','暂停背景视频');
+    $('#motion-label').textContent='暂停';
+    $('#motion-symbol').textContent='Ⅱ';
+    return;
+  }
+  shot.video.autoplay=true;
   shot.video.play().catch(error => {
     if (shot === active && !videosPaused && !document.hidden && error.name !== 'AbortError') {
-      $('#media-status').textContent = '当前显示静态图';
-      videosPaused = true;
+      $('#media-status').textContent = '点按播放背景视频';
+      blocked = true;
       syncMotion();
     }
   });
 }
 
-async function selectProject(index) {
+function selectProject(index) {
   const token = ++selection;
   pendingIndex = index;
   if (active?.index === index) return;
@@ -56,17 +70,6 @@ async function selectProject(index) {
   const image = new Image();
   image.alt = '';
   image.src = project.poster;
-  try { await image.decode(); }
-  catch {
-    if (token !== selection) return;
-    if (active) {
-      pendingIndex = active.index;
-      $('#media-status').textContent = '预览图暂不可用';
-      return;
-    }
-  }
-  if (token !== selection) return;
-
   const outgoing = active;
   outgoing?.video?.pause();
   const node = document.createElement('div');
@@ -74,17 +77,19 @@ async function selectProject(index) {
   node.append(image);
   screen.append(node);
   active = {project, node, index};
+  blocked=false;
   node.getBoundingClientRect();
   node.classList.add('current');
   if (outgoing) {
     // The new opaque image dissolves over the old held frame, with no gap.
-    setTimeout(() => {
+    const retire = () => setTimeout(() => {
       if (outgoing.video) {
         outgoing.video.removeAttribute('src');
         outgoing.video.load();
       }
       outgoing.node.remove();
     }, reducedMotion.matches ? 0 : 700);
+    image.decode().then(retire,retire);
   }
 
   $('#number').textContent = String(index + 1).padStart(2, '0');
@@ -132,7 +137,10 @@ function startIntro(options) {
 
 motion.addEventListener('click', () => {
   userMotionChoice = true;
-  videosPaused = !videosPaused;
+  const retry = blocked;
+  blocked=false;
+  videosPaused = !retry && !videosPaused && !!active?.video && !active.video.paused;
+  if(retry && active?.video?.error) active.video.load();
   syncMotion();
 });
 document.addEventListener('visibilitychange', syncMotion);

@@ -23,7 +23,7 @@
     <header class="section-head">
       <div>
         <h1>Arc Portfolio</h1>
-        <p class="eyebrow">弧形作品集 · 2020–2024</p>
+        <p class="eyebrow">作品集 · 2020–2024</p>
       </div>
       <div class="section-actions">
         <span id="mode-label">轮播浏览</span>
@@ -33,6 +33,10 @@
     </header>
     <div class="viewport" id="viewport" aria-label="建筑作品页面">
       <div class="stage" id="stage"></div>
+      <div class="load-status">
+        <p id="status" role="status">正在加载作品集…</p>
+        <button id="retry-pdf" class="retry" type="button" hidden>重试高清 PDF</button>
+      </div>
     </div>
     <section class="console" aria-label="浏览控制">
       <div class="current-copy" aria-live="polite" aria-atomic="true">
@@ -53,7 +57,6 @@
       </div>
     </section>
     <p class="hint" id="hint">滚轮、拖动或按 ← → 切换，点击居中页进入高清阅读。</p>
-    <p class="status" id="status" role="status">正在载入 PDF…</p>
   </main>
   <noscript><a href="portfolio.html">打开完整作品集</a></noscript>
 </body>
