@@ -6,15 +6,15 @@
   <meta name="theme-color" content="#161815">
   <title>Arc Portfolio｜Living Architecture</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="arc.css">
-  <script type="module" src="arc.js"></script>
+  <link rel="stylesheet" href="arc.css?v=3.3.4">
+  <script type="module" src="arc.js?v=3.3.4"></script>
   <link rel="stylesheet" href="site-header.css">
 </head>
 <body>
   <div class="site-header">
-    <a class="wordmark" href="./" aria-label="Living Architecture 首页">LIVING<br>ARCHITECTURE</a>
+    <a class="wordmark" href="./?v=3.3.4" aria-label="Living Architecture 首页">LIVING<br>ARCHITECTURE</a>
     <nav class="site-nav" aria-label="网站导航">
-      <a href="./">Explore<span>沉浸式展示</span></a>
+      <a href="./?v=3.3.4">Explore<span>沉浸式展示</span></a>
       <a href="arc.html" aria-current="page">Arc Gallery<span>弧形画廊</span></a>
       <a href="portfolio.html">Portfolio<span>完整作品集</span></a>
     </nav>
@@ -33,7 +33,7 @@
     </header>
     <div class="viewport" id="viewport" aria-label="建筑作品页面">
       <div class="stage" id="stage"></div>
-      <button id="play-overlay" class="play-overlay" type="button" hidden>▷ 播放动态</button>
+      <button id="play-overlay" class="play-overlay" type="button" aria-label="播放动态" hidden></button>
       <div class="load-status">
         <p id="status" role="status">正在加载作品集…</p>
         <button id="retry-pdf" class="retry" type="button" hidden>重试高清 PDF</button>

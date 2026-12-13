@@ -80,6 +80,7 @@ function paintControls(){
   $('motion').textContent=playing?'暂停动态':loading?'加载中…':'播放动态';
   $('motion').setAttribute('aria-pressed',String(!playing));
   $('play-overlay').hidden=!blocked;
+  $('motion').classList.toggle('overlay-active',blocked);
 }
 
 function syncMotion(manual=false) {
@@ -110,7 +111,7 @@ function syncMotion(manual=false) {
         video.autoplay=false;
         video.pause();
         blocked = true;
-        $('status').textContent = '当前显示 PDF 原图，可点击「播放动态」。';
+        if(error.name!=='NotAllowedError')$('status').textContent = '动态影像暂不可用，可点按重试。';
         syncMotion();
       });
     }

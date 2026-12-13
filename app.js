@@ -33,9 +33,10 @@ function update(actor,manual=false){
   const {video,el}=actor;
   el.classList.toggle('original',original);
   actor.compare.textContent=original?'返回动态':'原图';
-  actor.state.textContent=original?'静态原图':actor.failed?'视频暂不可用':actor.blocked?'点按播放':'';
+  actor.state.textContent=!original&&actor.failed?'视频暂不可用':'';
   el.classList.toggle('blocked',!original&&!!(actor.blocked||actor.failed));
   actor.overlay.hidden=original||(!actor.blocked&&!actor.failed);
+  actor.overlay.setAttribute('aria-label',actor.failed?'重试播放视频':'播放视频');
   const hasPage=actor.sheet.el.matches('.rendered,.preview-visible');
   const eligible=!touch||mobileSlots.has(actor)||manual||document.fullscreenElement===el;
   const should=hasPage&&eligible&&(actor.visible||manual||document.fullscreenElement===el)&&!document.hidden&&
@@ -63,8 +64,11 @@ function update(actor,manual=false){
     actor.blocked=true;
     actor.loading=false;
     actor.overlay.hidden=false;
+    el.classList.remove('tools-open');
     video.autoplay=false;
-    actor.state.textContent='点按播放';
+    const needsRetry=error.name!=='NotAllowedError';
+    actor.state.textContent=needsRetry?'视频暂不可用':'';
+    actor.overlay.setAttribute('aria-label',needsRetry?'重试播放视频':'播放视频');
     actor.play.textContent='播放';
     el.classList.add('blocked');
   });
@@ -82,6 +86,30 @@ function updateVisibleMedia(preferred){
   if(preferred)update(preferred,true);
   actors.forEach(actor=>{if(actor!==preferred)update(actor);});
 }
+function attachVideoTools(region,toolbar){
+  let timer,mouseOnTools=false;
+  const reveal=()=>{
+    if(region.classList.contains('blocked'))return;
+    region.classList.add('tools-open');
+    clearTimeout(timer);
+    timer=setTimeout(()=>{
+      if(!mouseOnTools&&!toolbar.querySelector(':focus-visible')){
+        region.classList.remove('tools-open');
+      }
+    },2500);
+  };
+  region.tabIndex=0;
+  region.addEventListener('pointermove',event=>{if(event.pointerType==='mouse')reveal();});
+  region.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse')reveal();});
+  region.addEventListener('click',event=>{if(!event.target.closest('.play-overlay'))reveal();});
+  region.addEventListener('focusin',event=>{if(event.target.matches(':focus-visible'))reveal();});
+  toolbar.addEventListener('focusout',reveal);
+  toolbar.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse')mouseOnTools=true;});
+  toolbar.addEventListener('pointerleave',event=>{if(event.pointerType==='mouse'){mouseOnTools=false;reveal();}});
+  toolbar.addEventListener('pointerdown',()=>clearTimeout(timer));
+  toolbar.addEventListener('pointerup',reveal);
+  toolbar.addEventListener('pointercancel',reveal);
+}
 function mount(config,sheet){const r=config.pdfRect;config={...config,rect:{x:r.x/sheet.width,y:r.y/sheet.height,width:r.width/sheet.width,height:r.height/sheet.height}};
   const el=document.createElement('section');el.className='motion';el.id=config.id;el.setAttribute('aria-label',`${config.title}动态画面`);for(const [k,v]of Object.entries({left:config.rect.x,top:config.rect.y,width:config.rect.width,height:config.rect.height}))el.style[k]=`${v*100}%`;
   const video=document.createElement('video');configureInlineVideo(video,config);video.preload='none';video.style.objectFit=config.fit;video.style.objectPosition=config.objectPosition;video.setAttribute('aria-label',config.title);el.append(video);
@@ -90,7 +118,8 @@ function mount(config,sheet){const r=config.pdfRect;config={...config,rect:{x:r.
   const preview=document.createElement('img');preview.className='original-preview';preview.alt=`${config.title}原图`;el.append(preview);
   const state=document.createElement('span');state.className='video-state';el.append(state);
   const toolbar=document.createElement('div');toolbar.className='video-tools';const buttons=['暂停','原图','全屏 ↗'].map(text=>{const b=document.createElement('button');b.textContent=text;toolbar.append(b);return b;});el.append(toolbar);sheet.el.append(el);
-  const overlay=document.createElement('button');overlay.type='button';overlay.className='play-overlay';overlay.textContent='▷ 播放视频';overlay.hidden=true;el.append(overlay);
+  const overlay=document.createElement('button');overlay.type='button';overlay.className='play-overlay';overlay.setAttribute('aria-label','播放视频');overlay.hidden=true;el.append(overlay);
+  attachVideoTools(el,toolbar);
   const actor={...config,sheet,el,video,state,preview,overlay,play:buttons[0],compare:buttons[1],paused:!config.autoplay||reduced.matches,original:false,visible:false,attempt:0};actors.push(actor);
   actor.captions=(config.pdfCaptions||[]).map(([x,y,width,height])=>{
     const patch=document.createElement('canvas');
@@ -107,8 +136,8 @@ function mount(config,sheet){const r=config.pdfRect;config={...config,rect:{x:r.
     actor.blocked=false;
     actor.failed=false;
     updateVisibleMedia(actor);
-  };buttons[1].onclick=()=>{if(globalOriginal){globalOriginal=false;actor.original=false;$('compare').textContent='查看原图';$('compare').setAttribute('aria-pressed','false');}else actor.original=!actor.original;actors.forEach(update);};
-  buttons[2].onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else{sheet.forceRender=true;try{await render(sheet);}finally{sheet.forceRender=false;}const c=sheet.canvas,r=config.rect;const crop=document.createElement('canvas');crop.width=Math.round(c.width*r.width);crop.height=Math.round(c.height*r.height);crop.getContext('2d').drawImage(c,c.width*r.x,c.height*r.y,c.width*r.width,c.height*r.height,0,0,crop.width,crop.height);preview.src=crop.toDataURL();await el.requestFullscreen();}}catch{notice('当前浏览器未能进入全屏，请使用浏览器全屏查看。');}};
+  };buttons[1].onclick=()=>{if(globalOriginal){globalOriginal=false;actor.original=false;$('compare').textContent='查看原图';$('compare').setAttribute('aria-pressed','false');}else actor.original=!actor.original;actors.forEach(actor=>update(actor));};
+  buttons[2].onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else{await el.requestFullscreen();sheet.forceRender=true;try{await render(sheet);}finally{sheet.forceRender=false;}const c=sheet.canvas,r=config.rect;const crop=document.createElement('canvas');crop.width=Math.round(c.width*r.width);crop.height=Math.round(c.height*r.height);crop.getContext('2d').drawImage(c,c.width*r.x,c.height*r.y,c.width*r.width,c.height*r.height,0,0,crop.width,crop.height);preview.src=crop.toDataURL();}}catch{notice('当前浏览器未能进入全屏，请使用浏览器全屏查看。');}};
   video.addEventListener('playing',()=>onVideoFrame(video,()=>{
     el.classList.add('has-frame');actor.loading=false;actor.play.textContent='暂停';
   }));
@@ -219,7 +248,7 @@ try{
   new ResizeObserver(measureHeader).observe(header);
   const initialPage=Number(location.hash.replace('#page-',''));requestAnimationFrame(()=>{if(initialPage>=1&&initialPage<=sheets.length)sheets[initialPage-1].el.scrollIntoView({block:'start'});setTimeout(resize,550);});
   $('page').onchange=()=>sheets[Number($('page').value)-1].el.scrollIntoView({behavior:'smooth',block:'start'});
-  $('compare').onclick=()=>{globalOriginal=!globalOriginal;$('compare').textContent=globalOriginal?'返回动态':'查看原图';$('compare').setAttribute('aria-pressed',String(globalOriginal));if(!globalOriginal)actors.forEach(a=>a.original=false);actors.forEach(update);};
+  $('compare').onclick=()=>{globalOriginal=!globalOriginal;$('compare').textContent=globalOriginal?'返回动态':'查看原图';$('compare').setAttribute('aria-pressed',String(globalOriginal));if(!globalOriginal)actors.forEach(a=>a.original=false);actors.forEach(actor=>update(actor));};
   function setZoom(value){
     const anchor=visiblePages()[0]?.sheet.el;
     const top=anchor?.getBoundingClientRect().top;
@@ -233,7 +262,7 @@ try{
   }
   $('zoomIn').onclick=()=>setZoom(zoom+.25);$('zoomOut').onclick=()=>setZoom(zoom-.25);
   let scrollPending=false,scrollRender;window.addEventListener('scroll',()=>{clearTimeout(scrollRender);scrollRender=setTimeout(resize,200);if(scrollPending)return;scrollPending=true;requestAnimationFrame(()=>{scrollPending=false;let best=0,current=1;for(const s of sheets){const r=s.el.getBoundingClientRect();const visible=Math.max(0,Math.min(innerHeight,r.bottom)-Math.max(header.offsetHeight,r.top));if(visible>best){best=visible;current=s.number;}}$('page').value=current;});},{passive:true});
-  let timer;window.addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(resize,180);});document.addEventListener('visibilitychange',()=>actors.forEach(update));document.addEventListener('fullscreenchange',()=>actors.forEach(a=>{a.el.querySelector('.video-tools button:last-child').textContent=document.fullscreenElement===a.el?'退出全屏':'全屏 ↗';update(a);}));
+  let timer;window.addEventListener('resize',()=>{clearTimeout(timer);timer=setTimeout(resize,180);});document.addEventListener('visibilitychange',()=>actors.forEach(actor=>update(actor)));document.addEventListener('fullscreenchange',()=>actors.forEach(a=>{a.el.querySelector('.video-tools button:last-child').textContent=document.fullscreenElement===a.el?'退出全屏':'全屏 ↗';update(a);}));
   reduced.addEventListener('change',()=>{if(reduced.matches)actors.forEach(a=>{a.paused=true;update(a);});});
   function watchDpr(){const mq=matchMedia(`(resolution: ${devicePixelRatio}dppx)`);mq.addEventListener('change',()=>{resize();watchDpr();},{once:true});}watchDpr();
 }catch(e){console.error(e);notice(`作品集载入失败：${e.message}。请确认已通过 HTTP 打开，且静态资源可以访问。`);}

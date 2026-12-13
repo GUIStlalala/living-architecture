@@ -138,4 +138,7 @@ body:not(.reading) .hint { margin-bottom: clamp(12px,2.5svh,26px); }
 .load-status p:empty { display:none; }
 .retry { padding:6px 10px; border:1px solid var(--rule); background:#171a17f5; pointer-events:auto; }
 
-.play-overlay { position:absolute; z-index:3; left:50%; top:50%; transform:translate(-50%,-50%); min-height:44px; padding:8px 16px; border:1px solid var(--rule); border-radius:6px; background:#171a17f5; color:var(--paper); white-space:nowrap; }
+.play-overlay { position:absolute; z-index:3; left:50%; top:50%; transform:translate(-50%,-50%); width:44px; height:44px; padding:0; border:0; background:transparent; display:grid; place-items:center; }
+.play-overlay::before { content:""; width:28px; height:28px; border-radius:50%; background:#10121099; grid-area:1/1; }
+.play-overlay::after { content:""; border-block:5px solid transparent; border-left:8px solid #fff; margin-left:2px; grid-area:1/1; }
+#motion.overlay-active { visibility:hidden; }
