@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>01 城市界面｜移动端播放测试</title>
+<style>
+  :root { color-scheme:dark; font:16px/1.5 system-ui,sans-serif; background:#151714; color:#f2f1eb; }
+  body { max-width:900px; margin:0 auto; padding:24px 16px; }
+  a { color:inherit; } h1 { font-size:clamp(1.35rem,5vw,2rem); } h2 { font-size:1.05rem; }
+  section, aside { margin:24px 0; } video { display:block; width:100%; aspect-ratio:16/9; background:#111; object-fit:contain; }
+  button { font:inherit; margin:8px 0; padding:8px 12px; }
+  pre { white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px; max-height:15rem; overflow:auto; background:#222520; padding:10px; }
+</style>
+</head>
+<body>
+<a href="./">Living Architecture 首页</a>
+<h1>01 城市界面｜移动端播放测试</h1>
+<p>先观察第一段是否自行播放，再点第二段的「手动播放」。如果播放失败，请把下面两段日志截图发给我。</p>
+<section>
+<h2>原始 MP4 · 静音自动播放</h2>
+<video id="auto" autoplay muted playsinline webkit-playsinline loop preload="metadata" controls poster="assets/home/island.webp"></video>
+<pre id="auto-log" aria-label="自动播放日志"></pre>
+</section>
+<section>
+<h2>原始 MP4 · 手动播放</h2>
+<button id="start" type="button">手动播放原始视频</button>
+<video id="manual" muted playsinline webkit-playsinline loop preload="none" controls poster="assets/home/island.webp"></video>
+<pre id="manual-log" aria-label="手动播放日志"></pre>
+</section>
+<aside>
+<p>两项测试复用同一份已上线的原始视频。</p>
+<button id="network" type="button">检查视频区间请求</button>
+<pre id="network-log" aria-label="区间请求日志"></pre>
+</aside>
+<script>
+  const $=id=>document.getElementById(id);
+  const src='assets/city.mp4';
+  const errorTypes=['','MEDIA_ERR_ABORTED','MEDIA_ERR_NETWORK','MEDIA_ERR_DECODE','MEDIA_ERR_SRC_NOT_SUPPORTED'];
+  function log(target,msg){
+    const lines=target.textContent.trim().split('\n').filter(Boolean);
+    lines.push((performance.now()/1000).toFixed(2)+'s '+msg);
+    target.textContent=lines.slice(-24).join('\n')+'\n';
+    target.scrollTop=target.scrollHeight;
+  }
+  for(const id of ['auto','manual']){
+    const video=$(id),output=$(id+'-log');
+    video.muted=video.defaultMuted=true;
+    log(output,'H.264/AAC: '+(video.canPlayType('video/mp4; codecs="avc1.640032, mp4a.40.2"')||'未声明支持'));
+    for(const event of ['loadstart','loadedmetadata','loadeddata','canplay','playing','waiting','stalled','pause','error']){
+      video.addEventListener(event,()=>{
+        const error=video.error;
+        log(output,event+' · ready='+video.readyState+' network='+video.networkState+
+          (error?' · '+errorTypes[error.code]+': '+(error.message||'浏览器未提供详情'):''));
+      });
+    }
+  }
+  function play(video,output,kind){
+    const active=navigator.userActivation?.isActive;
+    log(output,kind+' · userActivation='+String(active));
+    try {
+      video.play()?.then(()=>log(output,'play() 成功'),error=>log(output,error.name+': '+error.message));
+    } catch(error){log(output,error.name+': '+error.message);}
+  }
+  const auto=$('auto'),manual=$('manual');
+  auto.src=src;
+  play(auto,$('auto-log'),'自动调用');
+  $('start').addEventListener('click',()=>{
+    auto.autoplay=false;
+    auto.pause();
+    if(!manual.hasAttribute('src'))manual.src=src;
+    else if(manual.error)manual.load();
+    play(manual,$('manual-log'),'点击内直接调用');
+  });
+  $('network').addEventListener('click',async()=>{
+    const output=$('network-log');
+    log(output,'GET Range: bytes=0-1023');
+    try {
+      const response=await fetch(src,{headers:{Range:'bytes=0-1023'},cache:'no-store'});
+      log(output,'HTTP '+response.status+' · '+(response.headers.get('Content-Range')||'无 Content-Range'));
+      if(response.body)await response.body.cancel();
+    } catch(error){log(output,error.name+': '+error.message);}
+  });
+</script>
+</body>
+</html>
